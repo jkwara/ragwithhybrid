@@ -1,0 +1,307 @@
+=====================================================================
+ ragwithhybrid - GUIDE (all commands, database checks, Swagger, UI)
+=====================================================================
+
+Project folder:  /home/jambukeshwarac/rag_hybridsearch/ragwithhybrid
+Always run the commands FROM THIS FOLDER:
+
+    cd /home/jambukeshwarac/rag_hybridsearch/ragwithhybrid
+
+
+---------------------------------------------------------------------
+ 1. LINKS
+---------------------------------------------------------------------
+
+  Swagger (API)   http://localhost:8100/docs
+  UI (Streamlit)  http://localhost:8601
+  Health          http://localhost:8100/health
+  Postgres        localhost:5435   user=rag  password=rag  db=rag
+
+
+---------------------------------------------------------------------
+ 2. CONTAINERS (what "make up" creates)
+---------------------------------------------------------------------
+
+  ragwithhybrid-db-1      Postgres + pgvector (the database)
+  ragwithhybrid-app-1     FastAPI + Swagger. The CLI (main.py) also runs
+                          INSIDE this container (docker compose exec app ...)
+  ragwithhybrid-ui-1      Streamlit page, only calls the API
+  ragwithhybrid-ollama-1  LLM - only after "make llm"
+
+  Volumes (data that survives "make down"):
+    ragwithhybrid_pgdata   database
+    ragwithhybrid_models   embedding + reranker models
+    ollama volume          LLM model
+
+
+---------------------------------------------------------------------
+ 3. FRESH START (step by step)
+---------------------------------------------------------------------
+
+  make clean            # (optional) delete EVERYTHING old: DB + models
+  make up               # build + start db, app, ui
+                        # first time: app shows "Waiting" 1-3 min
+                        # (downloading the embedding model) - normal
+  make ingest           # load data/sample_data/corpus
+  make search Q="E-4012"
+  make evaluate         # -> reports/eval_results.md
+  make ingest-updates   # changed file + new file + deleted file
+  make evaluate-updates # -> reports/eval_after_update.md
+  make test             # 23 tests
+
+  Shortcut after "make up":   make reproduce
+  (= reset + ingest + evaluate + ingest-updates + evaluate-updates)
+
+
+---------------------------------------------------------------------
+ 4. ALL MAKE COMMANDS
+---------------------------------------------------------------------
+
+  START / STOP
+  make up                 build + start db, app, ui (waits until healthy)
+  make down               stop containers. DATA IS KEPT
+  make clean              stop + DELETE all volumes (DB data + models)
+                          -> models download again next time
+  make logs               follow the app log (Ctrl+C to leave)
+
+  DATA
+  make ingest                         ingest data/sample_data/corpus
+  make ingest FOLDER=data/my_docs     ingest your own folder (see section 6)
+  make ingest-updates                 apply data/sample_data/updates
+                                      + deletions from updates/DELETED.txt
+  make reset                          delete ALL documents (models kept)
+
+  SEARCH
+  make search Q="E-4012"                       hybrid (default)
+  make search Q="NG-220-B" MODE=bm25           keywords only
+  make search Q="battery dies fast" MODE=vector
+  make search Q="E-4012" MODE=weighted         weighted RRF (alpha 0.4)
+  make search Q="ng220 batery replacment" MODE=rerank
+                                               (first rerank downloads ~1 GB)
+
+  EVALUATION / TESTS
+  make evaluate           31 queries x 5 modes -> reports/eval_results.md
+  make evaluate-updates   4 after-update checks -> reports/eval_after_update.md
+  make reproduce          everything from an empty DB
+  make test               unit + integration tests (needs make up)
+
+  LLM (optional)
+  make llm                start Ollama + download qwen2.5:1.5b (~1 GB, once)
+                          reuse hybrid-search's download:
+                          OLLAMA_VOLUME=hybrid-search_ollama make llm
+  make answer Q="how many days of annual leave do I get"
+  make answers            5 answers + 1 decline -> reports/answers.md
+  docker compose --profile llm down    stop Ollama too
+
+  MODEL SWAP (no downtime)
+  make swap-model MODEL=BAAI/bge-base-en-v1.5
+  make swap-model MODEL=BAAI/bge-small-en-v1.5     (back)
+
+  See what make will run, without running it:   make -n ingest
+
+
+---------------------------------------------------------------------
+ 5. SAME THINGS WITHOUT MAKE (CLI)
+---------------------------------------------------------------------
+
+  docker compose up -d --build --wait
+  docker compose exec app python main.py ingest data/sample_data/corpus
+  docker compose exec app python main.py ingest data/sample_data/updates --deletions data/sample_data/updates/DELETED.txt
+  docker compose exec app python main.py search "E-4012" --mode hybrid --k 5
+  docker compose exec app python main.py search "what went wrong" --filter department=Engineering --filter doc_type=postmortem
+  docker compose exec app python main.py evaluate data/eval/queries.jsonl --modes bm25,vector,hybrid,weighted,rerank
+  docker compose exec app python main.py answer "how many days of annual leave do I get"
+  docker compose exec app python main.py delete engineering/api_rate_limits.md
+  docker compose exec app python main.py delete "support/tickets.jsonl#TCK-10244"
+  docker compose exec app python main.py swap-model BAAI/bge-base-en-v1.5
+  docker compose exec app python main.py reset
+  docker compose down          /   docker compose down -v   (= make clean)
+
+  Exit codes: 0 = ok, 2 = bad input (folder not found, wrong mode), 1 = other error
+
+
+---------------------------------------------------------------------
+ 6. INGEST YOUR OWN FILES  (IMPORTANT: read this)
+---------------------------------------------------------------------
+
+  The app runs INSIDE Docker. It can only see files that are inside
+  the container. Only ONE folder of your laptop is shared with it:
+
+      your laptop:   ./data        (= /home/jambukeshwarac/rag_hybridsearch/ragwithhybrid/data)
+      container:     /app/data     (read-only)
+
+  So:
+  1) COPY your files into ./data on your laptop, for example:
+
+       mkdir -p data/my_docs
+       cp ~/Documents/*.pdf data/my_docs/
+
+  2) Ingest with the path AS THE CONTAINER SEES IT (starts with data/):
+
+       make ingest FOLDER=data/my_docs
+
+  WRONG:  make ingest FOLDER=/home/jambukeshwarac/Documents
+          -> "folder not found" (the container cannot see that folder)
+  RIGHT:  make ingest FOLDER=data/my_docs
+
+  Supported: .md .txt .html .htm .pdf .docx .csv .jsonl  (subfolders too)
+  Run it again any time: unchanged files are skipped, changed files
+  are replaced (no duplicates).
+
+  To delete files: put their paths (relative to the folder) in a file,
+  one per line, e.g. data/my_docs/DELETED.txt:
+       it/old_wifi_guide.txt
+  then:  make ingest FOLDER=data/my_docs
+  (DELETED.txt in the folder is used automatically)
+
+
+---------------------------------------------------------------------
+ 7. SWAGGER - what it can and cannot do
+---------------------------------------------------------------------
+
+  Open http://localhost:8100/docs -> click an endpoint -> "Try it out"
+  -> fill in -> "Execute".
+
+  !! Swagger CANNOT upload files from your computer. !!
+  POST /ingest only sends a FOLDER PATH (text). The server then reads
+  that folder INSIDE the container. So the same rule as section 6:
+  first copy the files into ./data, then give "data/...".
+
+  POST /ingest   - body:
+      {
+        "folder": "data/sample_data/corpus",
+        "deletions": null
+      }
+      updates:
+      {
+        "folder": "data/sample_data/updates",
+        "deletions": "data/sample_data/updates/DELETED.txt"
+      }
+      "deletions": null  -> uses DELETED.txt in the folder if it exists
+      (write null WITHOUT quotes. "null" with quotes = a file named null -> 400)
+      Wrong path -> 400 "folder not found ... use a path under data/"
+
+  GET /search    - fill the boxes (no JSON body):
+      q = E-4012        mode = hybrid | bm25 | vector | weighted | rerank
+      k = 10            department, doc_type, source, priority,
+      date_from / date_to = 2025-06-01,  exclude_superseded = false
+      Result: results[] with doc_key, chunk_id, title, section, page,
+      superseded, scores{final, rrf, bm25_rank, bm25_score,
+      vector_rank, vector_score, rerank}, content
+      + top_similarity, low_confidence, code_query, model, took_ms
+
+  DELETE /documents/{doc_id}
+      doc_id = engineering/api_rate_limits.md       (whole file)
+      doc_id = support/tickets.jsonl#TCK-10244      (one record)
+      Not found -> 404
+
+  POST /answer   - body (needs "make llm" first):
+      { "question": "How many days of annual leave do I get?",
+        "department": null, "doc_type": null }
+      Ollama not running -> 503 "Run: make llm"
+
+  GET /health    - status, active_model, serving_model, llm_model
+
+  Same with curl (from your terminal):
+    curl -X POST localhost:8100/ingest -H 'Content-Type: application/json' -d '{"folder": "data/sample_data/corpus"}'
+    curl "localhost:8100/search?q=E-4012&mode=hybrid&k=5"
+    curl "localhost:8100/search?q=what%20went%20wrong&department=Engineering&doc_type=postmortem"
+    curl -X DELETE "localhost:8100/documents/support/tickets.jsonl%23TCK-10244"     (# = %23)
+    curl -X POST localhost:8100/answer -H 'Content-Type: application/json' -d '{"question": "How many days of annual leave do I get?"}'
+
+
+---------------------------------------------------------------------
+ 8. UI - what it can and cannot do
+---------------------------------------------------------------------
+
+  http://localhost:8601
+  CAN:    search (5 modes), filter by department / doc type,
+          see the score table (final, bm25, vector, rerank, superseded),
+          open each result, "Answer with LLM" (needs make llm)
+  CANNOT: ingest, delete, swap model.
+          -> ingest is done from the CLIENT side only:
+             make ingest FOLDER=data/...   or   Swagger / curl POST /ingest
+
+
+---------------------------------------------------------------------
+ 9. CHECK THE DATABASE RECORDS
+---------------------------------------------------------------------
+
+  Open the database shell:
+
+      docker compose exec db psql -U rag -d rag
+
+  (leave with  \q ).  Or run one query directly:
+
+      docker compose exec db psql -U rag -d rag -c "SELECT ..."
+
+  Tables:
+    langchain_pg_collection   one row per embedding model (collection)
+    langchain_pg_embedding    one row per CHUNK: id, document (text),
+                              embedding (vector), cmetadata (JSON)
+    upsertion_record          record manager: which chunk id came from
+                              which file (appears after the first ingest)
+    rag_settings              the active embedding model (after a swap)
+
+  Useful queries (copy into psql):
+
+  -- list tables
+  \dt
+
+  -- chunks per collection (model)
+  SELECT c.name AS collection, count(e.id) AS chunks
+    FROM langchain_pg_collection c
+    LEFT JOIN langchain_pg_embedding e ON e.collection_id = c.uuid
+   GROUP BY c.name;
+
+  -- chunks per file
+  SELECT cmetadata->>'source' AS file, count(*) AS chunks
+    FROM langchain_pg_embedding GROUP BY 1 ORDER BY 1;
+
+  -- documents with their metadata
+  SELECT DISTINCT cmetadata->>'doc_key' AS doc, cmetadata->>'department' AS dept,
+         cmetadata->>'doc_type' AS type, cmetadata->>'status' AS status
+    FROM langchain_pg_embedding ORDER BY 1;
+
+  -- look at a few chunks (first 120 characters)
+  SELECT id, cmetadata->>'doc_key' AS doc, left(document, 120) AS text
+    FROM langchain_pg_embedding LIMIT 5;
+
+  -- one document's chunks
+  SELECT cmetadata->>'section' AS section, left(document, 100) AS text
+    FROM langchain_pg_embedding
+   WHERE cmetadata->>'source' = 'hr/leave_policy_2025.md';
+
+  -- vector size (384 for bge-small, 768 for bge-base)
+  SELECT vector_dims(embedding) AS dims, count(*)
+    FROM langchain_pg_embedding GROUP BY 1;
+
+  -- OCR chunks (scanned PDF)
+  SELECT cmetadata->>'source', left(document, 120)
+    FROM langchain_pg_embedding WHERE cmetadata->>'ocr' = 'true';
+
+  -- record manager: chunks per file
+  SELECT group_id AS file, count(*) FROM upsertion_record GROUP BY 1 ORDER BY 1;
+
+  -- active model
+  SELECT * FROM rag_settings;
+
+  Or connect with any DB tool (DBeaver, pgAdmin):
+    host localhost, port 5435, user rag, password rag, database rag
+
+
+---------------------------------------------------------------------
+ 10. COMMON PROBLEMS
+---------------------------------------------------------------------
+
+  "app Waiting" on first make up   model is downloading. Wait, or watch:
+                                   docker compose logs -f app
+  "service app is not running"     run: make up
+  "folder not found"               the path must be under data/ (section 6)
+  POST /answer gives 503           run: make llm
+  port already in use              another program uses 5435/8100/8601;
+                                   change: DB_PORT=5436 APP_PORT=8101 UI_PORT=8602 make up
+  "unknown shorthand flag: 'd'"    docker compose plugin missing
+                                   (install the docker compose v2 plugin)
+  search returns nothing           did you run make ingest? check section 9
+  code change not visible          docker compose restart app

@@ -1,0 +1,60 @@
+# Ports are different from hybrid-search (5434/8000/8501), so both projects can run together.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
+    ports: ["${DB_PORT:-5435}:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    image: ragwithhybrid:latest
+    command: ["api"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://rag:rag@db:5432/rag
+      OLLAMA_URL: http://ollama:11434
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:1.5b}
+    ports: ["${APP_PORT:-8100}:8000"]
+    volumes:
+      - ./data:/app/data:ro          # your documents (read-only)
+      - ./reports:/app/reports       # evaluation reports come back to your folder
+      - models:/models               # embedding + reranker models, downloaded once
+      - ./app:/app/app               # code: changes are live after "docker compose restart app"
+      - ./main.py:/app/main.py
+      - ./tests:/app/tests
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 60
+      start_period: 300s             # first start downloads the embedding model
+
+  ui:
+    build: .                         # same Dockerfile as app (cached, so no second full build);
+    image: ragwithhybrid:latest      # without "build" a new machine tries to PULL this image and fails
+    command: ["ui"]
+    environment:
+      API_URL: http://app:8000
+    ports: ["${UI_PORT:-8601}:8501"]
+    depends_on:
+      app: {condition: service_healthy}
+
+  ollama:                            # only with: make llm
+    image: ollama/ollama:0.5.4
+    profiles: ["llm"]
+    volumes: [ollama:/root/.ollama]
+
+volumes:
+  pgdata:
+  models:
+  ollama:
+    # reuse the LLM that hybrid-search already downloaded: OLLAMA_VOLUME=hybrid-search_ollama make llm
+    name: ${OLLAMA_VOLUME:-ragwithhybrid_ollama}

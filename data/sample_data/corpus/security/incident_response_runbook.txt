@@ -1,0 +1,38 @@
+NORTHGATE FREIGHT - SECURITY INCIDENT RESPONSE RUNBOOK
+Document: SEC-RB-001   Version: 2.4   Owner: Security Operations   Effective: 2025-02-01
+
+1. SEVERITY LEVELS
+
+SEV1 - Critical. Active data breach, ransomware, or full outage of a customer-facing system.
+       Response: page the on-call security lead immediately. Incident commander assigned within 15 minutes.
+       Executive update every 60 minutes.
+SEV2 - High. Confirmed compromise of a single account or server, or partial outage.
+       Response: acknowledge within 30 minutes. Updates every 4 hours.
+SEV3 - Medium. Suspicious activity with no confirmed impact, e.g. a phishing email clicked but no credentials entered.
+       Response: acknowledge within 1 business day.
+SEV4 - Low. Policy violation or informational finding.
+       Response: handle through the normal ticket queue.
+
+2. FIRST STEPS FOR ANY SUSPECTED INCIDENT
+
+a) Do not power off affected machines. Disconnect them from the network instead, so memory evidence is kept.
+b) Report it in the #sec-incidents channel or call the security hotline at extension 7777.
+c) Write down what you saw, the time, and any actions you took.
+d) Do not discuss the incident outside the response team.
+
+3. PHISHING
+
+If you clicked a link in a suspicious email:
+- Change your password immediately from a different, trusted device.
+- Report the email using the "Report Phish" button in Outlook.
+- Security will reset your sessions and review sign-in logs for the last 7 days.
+
+4. LOST OR STOLEN DEVICES
+
+Report lost laptops, phones or NG-220 scanners within 1 hour. IT will remotely wipe the device.
+Scanners are locked to the warehouse network and are wiped after 24 hours without check-in.
+
+5. CUSTOMER DATA BREACH
+
+If customer personal data may be exposed, the Data Protection Officer must be told within 4 hours.
+Regulators must be notified within 72 hours of confirming a breach.

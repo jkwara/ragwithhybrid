@@ -1,0 +1,16 @@
+sku,name,category,description,price_usd,warehouse,in_stock,updated_at
+NG-220-A,NG-220 Handheld Scanner (standard),Scanners,"Rugged 1D/2D barcode scanner with Wi-Fi and Bluetooth, 14-hour battery, IP65.",489.00,Colombo,true,2025-06-01
+NG-220-B,NG-220 Handheld Scanner (freezer edition),Scanners,"Cold-storage version of the NG-220 with heated scan window, rated down to -30 C for freezer warehouses.",629.00,Colombo,true,2025-06-01
+NG-220-BAT,NG-220 Replacement Battery Pack,Accessories,"5,200 mAh lithium-ion battery pack for all NG-220 models. 12-month warranty.",59.00,Colombo,true,2025-06-01
+NG-220-DOCK4,NG-220 4-Slot Charging Dock,Accessories,"Charges four NG-220 scanners at once and installs firmware updates over Ethernet.",219.00,Kandy,true,2025-05-12
+LBL-PR-400,Thermal Label Printer LP-400,Printers,"Direct thermal printer for 4x6 inch shipping labels, 200 mm per second, USB and Ethernet.",349.00,Colombo,true,2025-04-18
+LBL-ROLL-46,Thermal Labels 4x6 (roll of 500),Consumables,"Permanent-adhesive direct thermal labels for LP-400 printers. No ink or ribbon needed.",18.50,Galle,true,2025-04-18
+TOTE-60,Stackable Tote 60L,Warehouse equipment,"Heavy-duty plastic tote with lid, 60 litres, stacks five high when full.",14.75,Kandy,true,2025-03-02
+TOTE-60-BLU,Stackable Tote 60L (blue),Warehouse equipment,"Blue colour-coded version of TOTE-60 used for returns processing.",14.75,Kandy,false,2025-03-02
+PLT-JACK-2T,Manual Pallet Jack 2 Tonne,Warehouse equipment,"Hand pallet truck with 2,000 kg capacity and polyurethane wheels for smooth floors.",410.00,Galle,true,2025-02-20
+SCL-150,Parcel Scale 150 kg,Warehouse equipment,"Floor scale with 150 kg capacity, 50 g accuracy, and USB output to the label printer.",275.00,Colombo,true,2025-05-30
+GPS-TRK-M2,Vehicle GPS Tracker M2,Telematics,"4G vehicle tracker reporting location every 30 seconds to RoutePilot; includes ignition sensing.",129.00,Colombo,true,2025-06-10
+TMP-LOG-05,Cold Chain Temperature Logger,Telematics,"Bluetooth temperature logger for refrigerated parcels, alarm outside 2-8 C, 90-day battery.",42.00,Galle,true,2025-06-10
+VST-HV-L,High-Visibility Vest (large),Safety,"Reflective safety vest with Northgate branding, EN ISO 20471 class 2.",6.90,Kandy,true,2025-01-15
+GLV-CUT-M,Cut-Resistant Gloves (medium),Safety,"Level C cut-resistant gloves for handling cartons and strapping.",4.20,Kandy,true,2025-01-15
+STRP-PET-16,PET Strapping Roll 16 mm,Consumables,"Polyester strapping for securing pallets, 16 mm wide, 1,000 m roll.",38.00,Galle,true,2025-02-20
