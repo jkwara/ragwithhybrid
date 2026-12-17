@@ -25,5 +25,6 @@ pgvector==0.2.5
 fastapi==0.115.6
 uvicorn==0.34.0
 streamlit==1.41.1
+pyarrow==18.1.0                # used by st.dataframe; pyarrow 19+ needs NumPy 2, langchain-community 0.3 needs NumPy 1
 httpx==0.28.1
 pytest==8.3.4
